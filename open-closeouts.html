@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>EcoDrone Solutions · Open close-outs</title>
+<link rel="icon" href="eds-logo.png">
+<style>
+:root{--b:#1565c0;--bd:#0d3c75;--bg:#eef2f7;--ink:#14202e;--mut:#4a5666;--g:#0a7a2f;--r:#b00000}
+*{box-sizing:border-box}body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);font-size:16px}
+header{background:#fff;border-bottom:4px solid var(--b)}.hw{max-width:760px;margin:0 auto;padding:16px 20px 12px;text-align:center}
+.hw img{width:min(260px,70%);height:auto}
+.band{background:linear-gradient(135deg,var(--bd),var(--b));color:#fff;text-align:center;padding:14px 18px}
+.band h1{margin:0;font-size:1.25rem;letter-spacing:.05em;text-transform:uppercase}.band p{margin:6px 0 0;font-size:.92rem}
+main{max-width:760px;margin:0 auto;padding:16px 12px 30px}
+details.set{background:#fff;border:2px solid var(--bd);border-radius:12px;margin:0 0 12px}
+details.set summary{padding:12px 14px;font-weight:800;color:var(--bd);cursor:pointer}
+.setb{padding:0 14px 14px}
+label.f{display:block;margin:0 0 10px}label.f span{display:block;font-weight:700;font-size:15px;margin:0 0 3px}
+input[type=text],input[type=url],textarea{width:100%;font:inherit;font-size:17px;padding:8px 10px;border:2px solid #000;border-radius:8px;background:#fff;color:#000}
+textarea{min-height:64px;resize:vertical}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+button{font:inherit;font-weight:800;min-height:46px;padding:6px 14px;border-radius:10px;border:2px solid #000;background:#fff;color:#000;cursor:pointer}
+button.pri{background:var(--g);border-color:var(--g);color:#fff}button.dark{background:var(--bd);border-color:var(--bd);color:#fff}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+#status{font-weight:700}#status[data-s=err]{color:var(--r)}
+.card{background:#fff;border:1px solid #c9d3e0;border-left:8px solid var(--r);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.card h2{margin:0 0 4px;font-size:1.1rem;color:var(--bd)}
+.meta{font-size:14px;color:var(--mut);margin:0 0 8px}
+.kv{font-size:15px;margin:0 0 6px}.kv b{display:inline-block;min-width:96px}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;color:#fff;background:var(--r);margin-left:6px;vertical-align:middle}
+.tag.bot{background:#1f3a4d}
+.flag{background:#fff4d6;border:2px solid #6b4a0f;border-radius:8px;padding:6px 8px;font-size:14px;margin:0 0 8px}
+.sec{border-top:2px solid #dde4ee;margin:10px 0 0;padding:10px 0 0}
+.sec h3{margin:0 0 8px;font-size:1rem}
+canvas.pad{display:block;width:100%;height:auto;border:2px solid #000;border-radius:8px;background:#fff;touch-action:none;margin:0 0 8px}
+.msg{font-weight:700;margin:6px 0 0}.msg.err{color:var(--r)}.msg.ok{color:var(--g)}
+.empty{background:#fff;border-radius:12px;padding:18px;text-align:center;font-weight:700}
+.notset{border:2px solid var(--bd);text-align:left}.nsh{font-size:1.1rem;font-weight:800;color:var(--bd);margin:0 0 6px}.nsb{font-weight:600;font-size:15px;margin:0 0 6px}
+ul.late{margin:0 0 6px;padding-left:20px}ul.late li{font-size:14px;margin:0 0 4px}
+a{color:var(--b);font-weight:700}
+footer{text-align:center;font-size:.8rem;color:var(--mut);padding:8px 16px 28px}
+</style></head><body>
+<header><div class="hw"><img src="eds-logo.png" alt="EcoDrone Solutions"></div></header>
+<div class="band"><h1>Open close-outs</h1><p>Checklists posted at GO that still need flight time, flights or notes</p></div>
+<main>
+<details class="set" id="set"><summary>Settings (Sync URL and token)</summary><div class="setb">
+<label class="f"><span>Sync URL</span><input type="url" id="ep" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec"></label>
+<label class="f"><span>Sync token</span><input type="text" id="tk" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<label class="f"><span>Your name <span style="font-weight:600">(shown as "closed by")</span></span><input type="text" id="by" autocomplete="name"></label>
+<div style="font-size:14px;color:#4a5666">Same Sync URL and token as the checklist apps. Stored on this phone only.</div></div></details>
+<div class="bar"><button type="button" class="dark" id="refresh">Refresh</button><span id="status" role="status" aria-live="polite"></span></div>
+<div id="list"></div>
+</main>
+<footer>&copy; EcoDrone Solutions Inc.</footer>
+<script>
+(function(){
+'use strict';
+function $(id){return document.getElementById(id)}
+function lg(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function ls(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+// default to the apps' own Sync settings (same site = same storage)
+$('ep').value=lg('board.endpoint')||lg('chk.endpoint');$('tk').value=lg('board.token')||lg('chk.token');$('by').value=lg('board.by');
+['ep','tk','by'].forEach(function(id){$(id).addEventListener('change',function(){ls({ep:'board.endpoint',tk:'board.token',by:'board.by'}[id],this.value.trim());if(id!=='by')load()})});
+function cfg(){return {ep:$('ep').value.trim(),tk:$('tk').value.trim()}}
+function status(t,err){var s=$('status');s.textContent=t;s.dataset.s=err?'err':''}
+function stamp(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+function api(method,body,q){var c=cfg();if(!c.ep||!c.tk)return Promise.reject(new Error('Set the Sync URL and token first (Settings).'));
+  var u=c.ep+(c.ep.indexOf('?')<0?'?':'&')+(q||'');
+  var o=method==='GET'?{method:'GET',redirect:'follow',cache:'no-store'}:{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:c.tk},body)),redirect:'follow',cache:'no-store'};
+  function ns(m){var e=new Error(m);e.notSetUp=true;return e}
+  return fetch(method==='GET'?u+'&token='+encodeURIComponent(c.tk):c.ep,o).then(function(r){return r.text()},function(){throw ns('Can\u2019t reach the collector. This phone may be offline, or the collector is not set up yet.')})
+    .then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw ns('The Sync URL did not answer like the collector. It is probably not set up (deployed) yet; check the URL once it is.')}if(!j.ok){if(j.error==='bad_action')throw ns('The collector at this URL is an older version without the close-out board. Deploy the new version (Manage deployments > New version).');throw new Error(errText(j.error))}return j})}
+function errText(e){return {bad_token:'Sync token is wrong.',not_found:'Record not found (already removed?).',flight_time_required:'Enter the flight time to close out.',bad_number:'Flight time / flights must be numbers.',name_required:'Enter the name.',busy:'Collector busy, try again.'}[e]||('Error: '+e)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function kv(k,v){var d=el('div','kv');d.appendChild(el('b',null,k));d.appendChild(document.createTextNode(' '+(v||'(none)')));return d}
+function pad(cv){var x=cv.getContext('2d'),dr=false,ink=false,at='';function clr(){x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);ink=false;at=''}clr();
+  function pos(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
+  cv.addEventListener('pointerdown',function(e){e.preventDefault();dr=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}var p=pos(e);x.strokeStyle='#000';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(p.x,p.y)});
+  cv.addEventListener('pointermove',function(e){if(!dr)return;var p=pos(e);x.lineTo(p.x,p.y);x.stroke();ink=true});
+  function end(){if(!dr)return;dr=false;if(ink&&!at)at=stamp()}cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('pointerleave',end);
+  return {clear:clr,ink:function(){return ink},at:function(){return at},uri:function(){return cv.toDataURL('image/jpeg',0.8)}}}
+function card(r){
+  var c=el('div','card');c.dataset.id=r.recordId;
+  var h=el('h2',null,[r.date,r.job||'(no site/job)'].filter(Boolean).join(' \u00b7 '));h.appendChild(el('span','tag','Open close-out'));c.appendChild(h);
+  c.appendChild(el('div','meta',[r.aircraft+(r.serial?' ('+r.serial+')':''),r.client,'Pilot '+(r.pilot||'?'),'Record '+r.recordId].filter(Boolean).join(' \u00b7 ')));
+  c.appendChild(kv('Signed:',r.signatures));
+  if(r.late&&r.late.length){var lt=el('div','kv');lt.appendChild(el('b',null,'Added after GO:'));var ul=el('ul','late');r.late.forEach(function(a){ul.appendChild(el('li',null,a.name+' - '+(a.signedAt?'signed '+a.signedAt:'present (not signed)')+' - added after GO at '+a.addedAt+' ('+a.source+')'))});lt.appendChild(ul);c.appendChild(lt)}
+  var links=el('div','kv');links.appendChild(el('b',null,'PDF:'));[['Checklist',r.pdfUrl],['Latest update',r.updatePdfUrl]].forEach(function(p){if(!p[1])return;var a=el('a',null,p[0]);a.href=p[1];a.target='_blank';a.rel='noopener';links.appendChild(document.createTextNode(' '));links.appendChild(a)});c.appendChild(links);
+  if(r.flag)c.appendChild(el('div','flag','Check: '+r.flag));
+  // close-out
+  var s=el('div','sec');s.appendChild(el('h3',null,'Finish the close-out'));
+  if(r.source==='bot'&&r.flightMin!==''){var bt=el('div','kv','Flight time filled in by a bot (e.g. EAVision records). Check it, then Close out.');bt.appendChild(el('span','tag bot','bot'));s.appendChild(bt)}
+  var g=el('div','row3');function inp(lbl,val,mode){var l=el('label','f');l.appendChild(el('span',null,lbl));var i=document.createElement('input');i.type='text';i.inputMode=mode||'numeric';i.value=val==null?'':String(val);l.appendChild(i);g.appendChild(l);return i}
+  var m=r.flightMin===''||r.flightMin==null?null:+r.flightMin;
+  var ih=inp('Hours',m==null?'':Math.floor(m/60)),im=inp('Minutes',m==null?'':m%60),ifl=inp('Flights',r.flights);s.appendChild(g);
+  var nl=el('label','f');nl.appendChild(el('span',null,'Notes'));var nt=document.createElement('textarea');nt.value=r.notes||'';nl.appendChild(nt);s.appendChild(nl);
+  var cb=el('button','pri','Close out');cb.type='button';s.appendChild(cb);var cm=el('div','msg');s.appendChild(cm);c.appendChild(s);
+  cb.addEventListener('click',function(){var hv=ih.value.trim(),mv=im.value.trim();
+    if(!hv&&!mv){cm.className='msg err';cm.textContent='Enter the flight time (hours and/or minutes).';return}
+    var tot=(hv?Number(hv):0)*60+(mv?Number(mv):0);if(!isFinite(tot)||tot<=0){cm.className='msg err';cm.textContent='Flight time is not a clear number.';return}
+    cb.disabled=true;cm.className='msg';cm.textContent='Sending...';
+    api('POST',{action:'closeout',source:'board',recordId:r.recordId,flightMin:Math.round(tot),flights:ifl.value.trim(),notes:nt.value.trim(),by:$('by').value.trim(),close:true}).then(function(j){
+      if(j.record&&j.record.closeout==='closed'){c.remove();status('Closed out: '+(r.job||r.recordId)+'. It is off the board; the Flight Log and Checklists rows are updated.');if(!$('list').children.length)empty()}
+      else{cm.className='msg ok';cm.textContent='Saved. Close-out still open: '+(j.record&&j.record.closeout);cb.disabled=false}
+    }).catch(function(e){cm.className='msg err';cm.textContent=e.message;cb.disabled=false})});
+  // late arrival
+  var la=el('div','sec');la.appendChild(el('h3',null,'Add a late arrival (after GO)'));
+  var ll=el('label','f');ll.appendChild(el('span',null,'Name'));var ln=document.createElement('input');ln.type='text';ln.autocomplete='off';ll.appendChild(ln);la.appendChild(ll);
+  var cv=document.createElement('canvas');cv.className='pad';cv.width=600;cv.height=160;cv.setAttribute('aria-label','Signature');la.appendChild(cv);var P=pad(cv);
+  var lb=el('div','bar');var lc=el('button',null,'Clear signature');lc.type='button';var lad=el('button','dark','Add late arrival');lad.type='button';lb.appendChild(lc);lb.appendChild(lad);la.appendChild(lb);var lm=el('div','msg');la.appendChild(lm);c.appendChild(la);
+  lc.addEventListener('click',function(){P.clear()});
+  lad.addEventListener('click',function(){var nm=ln.value.trim();if(!nm&&!P.ink()){lm.className='msg err';lm.textContent='Enter the name (or a signature).';return}nm=nm||'Unnamed';
+    var now=stamp();lad.disabled=true;lm.className='msg';lm.textContent='Sending...';
+    api('POST',{action:'addAttendee',source:'board',recordId:r.recordId,name:nm,present:true,sig:P.ink()?P.uri():'',signedAt:P.ink()?(P.at()||now):'',addedAt:now,by:$('by').value.trim()}).then(function(j){
+      var nc=card(j.record);c.replaceWith(nc);var m2=nc.querySelector('.sec:last-child .msg');m2.className='msg ok';m2.textContent=nm+' added after GO at '+now+'. The record and its PDF are updated.'
+    }).catch(function(e){lm.className='msg err';lm.textContent=e.message;lad.disabled=false})});
+  return c}
+function empty(){$('list').innerHTML='';$('list').appendChild(el('div','empty','No open close-outs.'))}
+function notSetUp(why){var L=$('list');L.innerHTML='';var d=el('div','empty notset');d.appendChild(el('div','nsh','Collector not set up yet'));d.appendChild(el('div','nsb',why));
+  d.appendChild(el('div','nsb','Checklists keep working and keep their records on each phone until it is set up; nothing is lost.'));L.appendChild(d);status('')}
+function load(){var c=cfg();if(!c.ep||!c.tk){notSetUp('Enter the Sync URL and token in Settings (the same ones the checklist apps use).');$('set').open=true;return Promise.resolve()}
+  status('Loading...');return api('GET',null,'action=open').then(function(j){if(!Array.isArray(j.records)){notSetUp('The collector at this URL is an older version without the close-out board. Deploy the new version (Manage deployments > New version).');return}var L=$('list');L.innerHTML='';
+    if(!j.records.length){empty()}else j.records.forEach(function(r){L.appendChild(card(r))});
+    status(j.records.length+' open close-out'+(j.records.length===1?'':'s')+' \u00b7 '+stamp())}).catch(function(e){if(e.notSetUp)notSetUp(e.message);else status(e.message,true)})}
+$('refresh').addEventListener('click',load);
+window.__BOARD={load:load};
+load();
+})();
+</script>
+</body></html>
